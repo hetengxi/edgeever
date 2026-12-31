@@ -15,7 +15,6 @@ import {
   parseDiagramDocument,
   parseInfographicDocument,
   parseTableDocument,
-  parseWhiteboardDocument,
   posterFallbackMarkdown,
   serializeDiagramDocument,
   serializeInfographicDocument,
@@ -46,11 +45,7 @@ import {
 import { prefersChineseContent } from "@/lib/bilingual-content-locale";
 import { putLocalMemo, putLocalNotebook } from "@/lib/local-mirror";
 import { updateMemoSummaryInLists } from "@/lib/memo-list-cache";
-import {
-  openStandaloneMobileEditor,
-  requiresRemoteMemoForStandaloneMobileEditor,
-  shouldUseStandaloneMobileEditor,
-} from "@/lib/mobile-editor";
+import { openStandaloneMobileEditor, requiresRemoteMemoForStandaloneMobileEditor } from "@/lib/mobile-editor";
 import type { EdgeEverRepository } from "@/lib/repository";
 import { notifyRepositoryMutation } from "@/lib/repository-events";
 import { cacheMemoDetail, memoToSummary } from "@/lib/workspace-memo-cache";
@@ -231,17 +226,14 @@ export function useWorkspaceMutations({
     clearMemoSelection,
   });
 
-  const isStructuredNoteMarkdown = (contentMarkdown: string) => Boolean(
-    parseDiagramDocument(contentMarkdown)
-    || parseTableDocument(contentMarkdown)
-    || parseInfographicDocument(contentMarkdown)
-    || parseWhiteboardDocument(contentMarkdown)
-    || hasPosterDocumentMarker(contentMarkdown),
-  );
-
   const revealCreatedMemo = (memo: MemoDetail) => {
     const targetNotebookId = memo.notebookId;
-    const isStructuredNote = isStructuredNoteMarkdown(memo.contentMarkdown);
+    const isStructuredNote = Boolean(
+      parseDiagramDocument(memo.contentMarkdown)
+      || parseTableDocument(memo.contentMarkdown)
+      || parseInfographicDocument(memo.contentMarkdown)
+      || hasPosterDocumentMarker(memo.contentMarkdown),
+    );
 
     setMemoView("notebook");
     setSearch("");
@@ -271,12 +263,7 @@ export function useWorkspaceMutations({
     setSelectedMemoId(memo.id);
     setActivePane("editor");
 
-    if (
-      shouldUseStandaloneMobileEditor({
-        mobileViewport: !isDesktopViewport(),
-        desktopRuntime: Boolean(window.edgeeverDesktop?.isAvailable),
-      }) && !isStructuredNote
-    ) {
+    if (!isDesktopViewport() && !isStructuredNote) {
       openStandaloneMobileEditor(memo.id);
     }
   };
@@ -362,20 +349,12 @@ export function useWorkspaceMutations({
         queryClient.invalidateQueries({ queryKey: ["memos"] }),
         queryClient.invalidateQueries({ queryKey: ["notebooks"] }),
       ]);
-      const isStructuredNote = isStructuredNoteMarkdown(data.memo.contentMarkdown);
       markUserUrlNavigation();
       setRightView("editor");
-      setCreatedMemoEditId(isStructuredNote ? null : data.memo.id);
+      setCreatedMemoEditId(data.memo.id);
       setSelectedMemoId(data.memo.id);
       setActivePane("editor");
-      if (
-        shouldUseStandaloneMobileEditor({
-          mobileViewport: !isDesktopViewport(),
-          desktopRuntime: Boolean(window.edgeeverDesktop?.isAvailable),
-        }) && !isStructuredNote
-      ) {
-        openStandaloneMobileEditor(data.memo.id);
-      }
+      if (!isDesktopViewport()) openStandaloneMobileEditor(data.memo.id);
     },
   });
 

@@ -293,6 +293,7 @@ export const WorkspaceEditorSurface = ({
         />
       ) : selectedMemo && selectedWhiteboardNote ? (
         <WhiteboardEditorPane
+          key={selectedMemo.id}
           memo={selectedMemo}
           notebooks={notebooks}
           repository={repository}
